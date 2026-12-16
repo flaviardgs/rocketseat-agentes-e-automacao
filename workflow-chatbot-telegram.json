@@ -1,0 +1,256 @@
+{
+  "name": "workflow-chatbot-telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "8c274cb0-8f2a-437c-9754-798387e4d432",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a5adbbfd-f4fa-4088-8a90-0a6d30d04e27",
+      "credentials": {
+        "telegramApi": {
+          "id": "eiu0loiTt4iCDUr4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0de9432b-9c75-4f86-bef3-c4678a5520f7",
+              "name": "queue",
+              "value": "={{ $json.message.text\n    .trim()\n    .toLowerCase()\n    .normalize(\"NFD\")\n    .replace(/[\\u0300-\\u036f]/g, \"\")\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20b949fd-cf79-4e23-8291-eca55a02ff2f",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "queue",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt-br"
+            },
+            {
+              "name": "appid",
+              "value": "81bc91c58af79166327142664c303bc3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1cf8b510-c103-4a00-9af8-76a92360a5d3",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "aa411867-1b48-4c82-a5b6-404b55f6df11",
+              "leftValue": "={{ String($json.cod) }}",
+              "rightValue": "200",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "d919fbb9-bb9b-4eff-adad-1b57a96d1480",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const temp = Math.round($json.main.temp);\nconst city = $json.name;\n\nreturn [\n  {\n    json: {\n      message: `🌤️ A temperatura em ${city} é de ${temp}°C.`\n    }\n  }\n];"
+      },
+      "id": "bd732fd8-39e8-4665-83b7-f807d8f20e0b",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "=498903436",
+        "text": "=return [\n  {\n    json: {\n      message: `🌤️ A temperatura em ${city} é de ${temp}°C.`\n    }\n  }\n];",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "42066aa0-a7c6-49d0-86c9-72c150245ae7",
+      "name": "Send a text message",
+      "webhookId": "0b473698-9b81-4d5d-9702-dc4bb1d2ce07",
+      "credentials": {
+        "telegramApi": {
+          "id": "eiu0loiTt4iCDUr4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "498903436",
+        "message": "❌ Cidade não encontrada. Use o formato Cidade,UF,BR (ex.: São Paulo,SP,BR).",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        96
+      ],
+      "id": "0233d8a5-83cd-4908-9f6b-f4d9f08ac207",
+      "name": "Send message and wait for response",
+      "webhookId": "95242873-842f-4ab7-81e0-e732d746b4d1",
+      "credentials": {
+        "telegramApi": {
+          "id": "eiu0loiTt4iCDUr4",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3d088255-a17b-4ff0-bc6e-3a76db08bd90",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d771f0aa4c55d3cb646ac9cd3b8f864748ddc461a690766e45340b954629d76f"
+  },
+  "nodeGroups": [],
+  "id": "1EsIRFM2OGOdWDeA",
+  "tags": []
+}
